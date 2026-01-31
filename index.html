@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>가계부 관리 시스템</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>💰 가계부 관리 시스템</h1>
+                <div class="data-management-dropdown">
+                    <button class="data-menu-btn" id="dataMenuBtn">⚙️ 데이터 관리</button>
+                    <div class="data-menu-dropdown" id="dataMenuDropdown">
+                        <button id="backupData" class="data-menu-item">💾 백업</button>
+                        <button id="restoreData" class="data-menu-item">📂 복원</button>
+                        <button id="clearData" class="data-menu-item danger">🗑️ 삭제</button>
+                    </div>
+                    <input type="file" id="restoreFileInput" accept=".json" style="display: none;">
+                </div>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- 왼쪽 패널 -->
+            <div class="left-panel">
+                <!-- 캘린더 -->
+                <div class="calendar-section">
+                    <div class="calendar-header">
+                        <button id="prevMonth" class="nav-btn">◀</button>
+                        <span id="currentMonthDisplay"></span>
+                        <button id="nextMonth" class="nav-btn">▶</button>
+                    </div>
+                    <div id="calendar" class="calendar"></div>
+                </div>
+
+                <!-- 고정 지출/수입 리스트 -->
+                <div class="fixed-expenses-section">
+                    <div class="section-header">
+                        <h2>📅 고정 지출/수입</h2>
+                        <button class="add-btn" id="showFixedForm">+</button>
+                    </div>
+                    
+                    <!-- 통합 폼 -->
+                    <div id="fixedFormContainer" class="form-container" style="display: none;">
+                        <form id="fixedForm">
+                            <div class="form-group-inline">
+                                <label for="fixedType">유형:</label>
+                                <select id="fixedType" required>
+                                    <option value="expense">지출</option>
+                                    <option value="income">수입</option>
+                                </select>
+                            </div>
+                            <div class="day-option-group">
+                                <input type="checkbox" id="isLastDay" onchange="toggleFixedDayInput()">
+                                <label for="isLastDay">매달 말일</label>
+                            </div>
+                            <input type="number" id="fixedDay" min="1" max="31" placeholder="매월 일자 (1-31)" required>
+                            <input type="number" id="fixedAmount" placeholder="금액" step="0.01" required>
+                            <input type="text" id="fixedDescription" placeholder="설명" required>
+                            <div class="form-buttons">
+                                <button type="submit" class="submit-btn small">추가</button>
+                                <button type="button" class="cancel-btn" id="hideFixedForm">취소</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 통합 테이블 -->
+                    <div class="table-container">
+                        <table id="fixedTable">
+                            <thead>
+                                <tr>
+                                    <th>유형</th>
+                                    <th>날짜</th>
+                                    <th>설명</th>
+                                    <th>금액</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fixedTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="total-info">
+                        <div>지출 합계: <strong id="fixedExpensesTotal">0.00 CAD</strong></div>
+                        <div>수입 합계: <strong id="fixedIncomeTotal">0.00 CAD</strong></div>
+                    </div>
+                </div>
+
+                <!-- 적금 리스트 -->
+                <div class="savings-section">
+                    <div class="section-header">
+                        <h2>💰 적금</h2>
+                        <button class="add-btn" id="showSavingsForm">+</button>
+                    </div>
+                    <div id="savingsFormContainer" class="form-container" style="display: none;">
+                        <form id="savingsForm">
+                            <input type="date" id="savingsMaturityDate" placeholder="만기날짜" required>
+                            <input type="text" id="savingsDescription" placeholder="적금 이름" required>
+                            <input type="number" id="savingsAmount" placeholder="금액" step="0.01" required>
+                            <select id="savingsType" required>
+                                <option value="Regular Saving">Regular Saving</option>
+                                <option value="TFSA">TFSA</option>
+                                <option value="RRSP">RRSP</option>
+                            </select>
+                            <div class="form-buttons">
+                                <button type="submit" class="submit-btn small">추가</button>
+                                <button type="button" class="cancel-btn" id="hideSavingsForm">취소</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="table-container">
+                        <table id="savingsTable">
+                            <thead>
+                                <tr>
+                                    <th>만기날짜</th>
+                                    <th>적금이름</th>
+                                    <th>타입</th>
+                                    <th>금액</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="savingsTableBody">
+                            </tbody>
+                        </table>
+                        <div class="total-info" id="savingsTotal">합계: <strong>0</strong> CAD</div>
+                    </div>
+                </div>
+
+                <!-- 빚 리스트 -->
+                <div class="loans-section">
+                    <div class="section-header">
+                        <h2>💳 빚</h2>
+                        <button class="add-btn" id="showLoansForm">+</button>
+                    </div>
+                    <div id="loansFormContainer" class="form-container" style="display: none;">
+                        <form id="loansForm">
+                            <input type="date" id="loanDate" placeholder="기준 날짜" required>
+                            <input type="text" id="loanDescription" placeholder="빚 출처" required>
+                            <input type="number" id="loanAmount" placeholder="금액" step="0.01" required>
+                            <div class="form-buttons">
+                                <button type="submit" class="submit-btn small" id="loanSubmitBtn">추가</button>
+                                <button type="button" class="cancel-btn" id="hideLoansForm">취소</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="table-container">
+                        <table id="loansTable">
+                            <thead>
+                                <tr>
+                                    <th>기준 날짜</th>
+                                    <th>빚 출처</th>
+                                    <th>금액</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loansTableBody">
+                            </tbody>
+                        </table>
+                        <div class="total-info" id="loansTotal">합계: <strong>0.00</strong> CAD</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽 패널 -->
+            <div class="right-panel">
+                <!-- 거래 추가 폼 (통합) -->
+                <div class="transaction-form-section">
+                    <h2>💰 거래 기록</h2>
+                    <form id="transactionForm" class="compact-form">
+                        <div class="form-row-inline" style="margin-bottom: 8px;">
+                            <div class="form-group-inline" style="flex: 0 0 auto;">
+                                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                    <input type="checkbox" id="balanceUpdateMode">
+                                    <span>잔액 업데이트 모드</span>
+                                </label>
+                            </div>
+                            <div id="balanceUpdateHint" style="display: none; font-size: 0.8em; color: #666; flex: 1; align-self: center;">
+                                💡 날짜와 잔액만 입력하면 차액을 자동 계산합니다
+                            </div>
+                        </div>
+                        <div class="form-row-inline">
+                            <div class="form-group-inline">
+                                <label for="date">날짜:</label>
+                                <input type="date" id="date" required>
+                            </div>
+                            <div class="form-group-inline" id="typeGroup">
+                                <label for="type">유형:</label>
+                                <select id="type" required>
+                                    <option value="debit">지출 (Debit)</option>
+                                    <option value="credit">소득 (Credit)</option>
+                                </select>
+                            </div>
+                            <div class="form-group-inline" id="amountGroup">
+                                <label for="amount" id="amountLabel">금액:</label>
+                                <input type="number" id="amount" placeholder="금액" step="0.01" required>
+                            </div>
+                            <div class="form-group-inline" id="categoryGroup">
+                                <label for="category">카테고리:</label>
+                                <select id="category">
+                                    <option value="expense">일반 지출</option>
+                                    <option value="fixed">고정 지출</option>
+                                    <option value="savings">적금</option>
+                                    <option value="loan">빚</option>
+                                    <option value="income">소득</option>
+                                </select>
+                            </div>
+                            <div class="form-group-inline" id="descriptionGroup">
+                                <label for="description">설명:</label>
+                                <input type="text" id="description" placeholder="거래 내용" required>
+                            </div>
+                            <button type="submit" class="submit-btn compact" id="submitBtn">거래 추가</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 잔액 정보 -->
+                <div class="balance-info-section">
+                    <div class="balance-card">
+                        <span>현재 잔액</span>
+                        <strong id="currentBalance">0</strong> CAD
+                    </div>
+                </div>
+
+                <!-- 거래 내역 테이블 -->
+                <div class="transactions-section">
+                    <h2>거래 내역</h2>
+                    <div class="table-container">
+                        <table id="transactionsTable">
+                            <thead>
+                                <tr>
+                                    <th>날짜</th>
+                                    <th>설명</th>
+                                    <th>Debit</th>
+                                    <th>Credit</th>
+                                    <th>Balance</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
